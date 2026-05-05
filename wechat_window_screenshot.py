@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import time
 
 import pyautogui
 
@@ -9,6 +10,12 @@ import pyautogui
 APP_BUNDLE_ID = "com.tencent.xinWeChat"
 TARGET_MOUSE_X = 50
 TARGET_MOUSE_Y = 400
+SEARCH_MOUSE_X = 1013
+SEARCH_MOUSE_Y = 460
+SEARCH_KEYWORD = "金融+ai"
+RESULT_MOUSE_X = 966
+RESULT_MOUSE_Y = 189
+RESULT_WAIT_SECONDS = 5
 
 
 def run_osascript(*scripts: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -80,14 +87,37 @@ def click_mouse() -> None:
     pyautogui.click(button="left")
 
 
+def paste_text(text: str) -> None:
+    subprocess.run(["pbcopy"], input=text, text=True, check=True)
+    pyautogui.hotkey("command", "v")
+
+
+def search_keyword() -> None:
+    pyautogui.moveTo(SEARCH_MOUSE_X, SEARCH_MOUSE_Y)
+    pyautogui.click(button="left")
+    paste_text(SEARCH_KEYWORD)
+    pyautogui.press("enter")
+
+
+def click_search_result() -> None:
+    time.sleep(RESULT_WAIT_SECONDS)
+    pyautogui.moveTo(RESULT_MOUSE_X, RESULT_MOUSE_Y)
+    pyautogui.click(button="left")
+
+
 def main() -> int:
     pyautogui.FAILSAFE = False
     open_wechat()
     maximize_wechat_window()
     move_mouse_to_target()
     click_mouse()
-    print("action=open_maximize_move_click")
+    search_keyword()
+    click_search_result()
+    print("action=open_maximize_move_click_search_click_result")
     print(f"mouse=({TARGET_MOUSE_X}, {TARGET_MOUSE_Y})")
+    print(f"search_mouse=({SEARCH_MOUSE_X}, {SEARCH_MOUSE_Y})")
+    print(f"result_mouse=({RESULT_MOUSE_X}, {RESULT_MOUSE_Y})")
+    print(f"keyword={SEARCH_KEYWORD}")
     return 0
 
 
@@ -99,4 +129,3 @@ if __name__ == "__main__":
         raise SystemExit(1)
 
 # cd "/Users/jgdt/Documents/New project 4"  & .venv/bin/python mouse_position_tracker.py
-
