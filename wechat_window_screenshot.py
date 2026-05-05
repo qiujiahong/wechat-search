@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import subprocess
+import sys
+
+import pyautogui
+
+
+APP_BUNDLE_ID = "com.tencent.xinWeChat"
+TARGET_MOUSE_X = 50
+TARGET_MOUSE_Y = 400
+
+
+def run_osascript(*scripts: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+    command = ["osascript"]
+    for script in scripts:
+        command.extend(["-e", script])
+    result = subprocess.run(command, check=False, text=True, capture_output=True)
+    if check and result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip()
+        detail = f": {detail}" if detail else ""
+        raise RuntimeError(f"AppleScript failed with exit code {result.returncode}{detail}")
+    return result
+
+
+def open_wechat() -> None:
+    subprocess.run(["open", "-b", APP_BUNDLE_ID], check=True)
+    run_osascript(
+        f'tell application id "{APP_BUNDLE_ID}" to activate',
+        f'''
+        tell application "System Events"
+            set matches to application processes whose bundle identifier is "{APP_BUNDLE_ID}"
+            if (count of matches) = 0 then error "WeChat process is not running."
+            set wechatProc to item 1 of matches
+            set visible of wechatProc to true
+            set frontmost of wechatProc to true
+        end tell
+        ''',
+    )
+
+
+def maximize_wechat_window() -> None:
+    screen_width, screen_height = pyautogui.size()
+    top_padding = 24
+    result = run_osascript(
+        f'''
+        tell application "System Events"
+            set matches to application processes whose bundle identifier is "{APP_BUNDLE_ID}"
+            if (count of matches) = 0 then error "WeChat process is not running."
+            set wechatProc to item 1 of matches
+            set visible of wechatProc to true
+            set frontmost of wechatProc to true
+
+            repeat with win in windows of wechatProc
+                try
+                    set value of attribute "AXMinimized" of win to false
+                    set position of win to {{0, {top_padding}}}
+                    set size of win to {{{screen_width}, {screen_height - top_padding}}}
+                    perform action "AXRaise" of win
+                end try
+            end repeat
+        end tell
+        ''',
+        check=False,
+    )
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip()
+        detail = f" macOS said: {detail}" if detail else ""
+        raise RuntimeError(
+            "Could not maximize the WeChat window through macOS Accessibility."
+            f"{detail} Make sure the app running this script has Accessibility permission."
+        )
+
+
+def move_mouse_to_target() -> None:
+    pyautogui.moveTo(TARGET_MOUSE_X, TARGET_MOUSE_Y)
+
+
+def click_mouse() -> None:
+    pyautogui.click(button="left")
+
+
+def main() -> int:
+    pyautogui.FAILSAFE = False
+    open_wechat()
+    maximize_wechat_window()
+    move_mouse_to_target()
+    click_mouse()
+    print("action=open_maximize_move_click")
+    print(f"mouse=({TARGET_MOUSE_X}, {TARGET_MOUSE_Y})")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"error={exc}", file=sys.stderr)
+        raise SystemExit(1)
