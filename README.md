@@ -24,7 +24,7 @@ Run the WeChat automation workflow:
 .venv/bin/python wechat_window_screenshot.py
 ```
 
-The script opens WeChat, maximizes the window, clicks `(50, 400)`, searches for `金融+ai`, waits 5 seconds, then clicks `(966, 189)`.
+分辨率：（2560，1440）The script opens WeChat, maximizes the window, clicks `(50, 400)`, searches for `金融+ai`, waits 5 seconds, then clicks `(966, 189)`.
 
 Use the mouse coordinate tracker to tune click positions:
 
