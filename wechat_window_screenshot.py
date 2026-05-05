@@ -97,3 +97,6 @@ if __name__ == "__main__":
     except Exception as exc:
         print(f"error={exc}", file=sys.stderr)
         raise SystemExit(1)
+
+# cd "/Users/jgdt/Documents/New project 4"  & .venv/bin/python mouse_position_tracker.py
+
